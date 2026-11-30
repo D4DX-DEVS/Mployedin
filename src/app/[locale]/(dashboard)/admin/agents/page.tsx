@@ -37,14 +37,14 @@ import {
 import { useTableExport } from "@/hooks/useTableExport";
 import type { ExportColumn } from "@/lib/export";
 import { fetchAllPaginated } from "@/lib/fetchAllRows";
-import { Inbox, CalendarDays, UserCog } from "lucide-react";
+import { Inbox, UserCog } from "lucide-react";
 import { PhoneRecordList } from "@/components/shared/PhoneRecordList";
 import { cn } from "@/lib/utils";
 import { formatListDate } from "@/lib/ui/intlFormat";
 import { UserAvatar } from "@/components/shared/UserAvatar";
 import { useInitialLoading } from "@/hooks/useInitialLoading";
 import Link from "next/link";
-import { AgentActivityCell, useStaffSignals, useStaffRowActions, WarningsBadge } from "../_components/staff-report/listExtras";
+import { AgentActivityCell, PhoneRegionLine, summariseRegions, useStaffPhoneCard, useStaffSignals, useStaffRowActions, WarningsBadge } from "../_components/staff-report/listExtras";
 
 interface AgentProfile {
   _id: string;
@@ -86,6 +86,7 @@ export default function AdminAgentsPage() {
   const tr = useTranslations("adminAgents");
   const tf = useTranslations("formErrors");
   const tc = useTranslations("common");
+  const phoneCard = useStaffPhoneCard();
   const locale = useLocale();
   // Field name → on-screen label, so a server rejection can say "Check these
   // fields: Email" instead of echoing zod's English path/message.
@@ -98,7 +99,6 @@ export default function AdminAgentsPage() {
   };
   const { can } = usePermissions();
   const { confirm: confirmDialog, ConfirmDialogNode } = useConfirm();
-  const tlist = useTranslations("adminStaffReport.list");
   const [agents, setAgents] = useState<Agent[]>([]);
   // Plan v2: name opens the performance report; warnings + last activity per row.
   const signals = useStaffSignals("agent", agents.map((a) => a._id));
@@ -425,12 +425,7 @@ export default function AdminAgentsPage() {
     const stateCount = profile.assignedStateIds?.length ?? 0;
     const cityCount = profile.assignedCityIds?.length ?? 0;
     if (stateCount === 0 && cityCount === 0) return "—";
-    if (profile.regions && profile.regions.length > 0) {
-      const label = (r: NonNullable<AgentProfile["regions"]>[number]) =>
-        r.type === "country" ? r.name : `${r.name}${r.parent ? `, ${r.parent.split(", ")[0]}` : ""}`;
-      const shown = profile.regions.slice(0, 2).map(label).join(" · ");
-      return profile.regions.length > 2 ? `${shown} +${profile.regions.length - 2}` : shown;
-    }
+    if (profile.regions && profile.regions.length > 0) return summariseRegions(profile.regions);
     const parts: string[] = [];
     if (stateCount > 0) {
       const names = profile.assignedStateIds!.slice(0, 2).map((s) => s.name);
@@ -588,29 +583,20 @@ export default function AdminAgentsPage() {
             subtitle: agent.email,
             trailing: <StatusBadge status={agent.isActive !== false ? "active" : "inactive"} />,
             actions: <RowActions name={agent.name} {...rowActionsFor(agent)} />,
-            badges: <WarningsBadge signal={signals.get(agent._id)} />,
+            // Phone card (2026-11-30): place + super agent on one line, three
+            // figures in a strip, activity and joined date beside the buttons.
             meta: (
-              <>
-                <p className="flex min-w-0 items-center gap-1">
-                  <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{getLocationSummary(agent.agentProfile)}</span>
-                </p>
+              <PhoneRegionLine summary={getLocationSummary(agent.agentProfile)}>
                 {agent.agentProfile?.superAgentName && (
                   <p className="flex min-w-0 items-center gap-1">
-                    <UserCog className="h-3 w-3 shrink-0" aria-hidden="true" />
-                    <span className="truncate">{tr("superAgent")}: {agent.agentProfile.superAgentName}</span>
+                    <UserCog className="h-3 w-3 shrink-0" aria-label={tr("superAgent")} />
+                    <span className="truncate">{agent.agentProfile.superAgentName}</span>
                   </p>
                 )}
-                <p className="flex min-w-0 items-center gap-1">
-                  <CalendarDays className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{tr("joined")}: {formatListDate(new Date(agent.createdAt), locale)}</span>
-                </p>
-              </>
+              </PhoneRegionLine>
             ),
-            stats: [
-              { label: tr("commission"), value: agent.agentProfile?.commissionRate != null ? `${agent.agentProfile.commissionRate}%` : "—" },
-              { label: tlist("lastActivity"), value: <AgentActivityCell signal={signals.get(agent._id)} /> },
-            ],
+            stats: phoneCard.agentStats(agent.agentProfile?.commissionRate, signals.get(agent._id), tr("commission")),
+            footerNote: phoneCard.agentFooter(agent.createdAt, signals.get(agent._id)),
           }))}
         />
       )}

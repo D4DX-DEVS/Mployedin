@@ -9,7 +9,14 @@ import { cn } from "@/lib/utils";
 export interface PhoneRecordStat {
   label: string;
   value: ReactNode;
+  /** Colours the figure when it needs attention ("3 warnings", "Idle"). */
+  tone?: "warning" | "success";
 }
+
+const STAT_TONE: Record<NonNullable<PhoneRecordStat["tone"]>, string> = {
+  warning: "text-amber-800",
+  success: "text-emerald-700",
+};
 
 export interface PhoneRecord {
   key: string;
@@ -30,6 +37,11 @@ export interface PhoneRecord {
   stats?: readonly PhoneRecordStat[];
   /** Row actions (RowActions menu, icon buttons). Stay clickable above the card link. */
   actions?: ReactNode;
+  /**
+   * Short muted text at the start of the footer, beside the actions ("Joined
+   * Oct 21, 2026"), so a footer is never a row of two lone icons.
+   */
+  footerNote?: ReactNode;
   /**
    * Two-row card (agent lists, owner 2026-11-12): the facts as ONE inline,
    * dot-separated line under the name — no label-over-value grid — with the
@@ -194,7 +206,7 @@ export function PhoneRecordList({ items, loading, empty, className, label, compa
                   // dt must come first in the markup; flex-col-reverse puts the figure on top.
                   <div key={s.label} className="flex min-w-0 flex-col-reverse px-1">
                     <dt className="truncate text-[11px] text-muted-foreground">{s.label}</dt>
-                    <dd className="truncate text-sm font-semibold tabular-nums text-foreground">{s.value}</dd>
+                    <dd className={cn("truncate text-sm font-semibold tabular-nums", s.tone ? STAT_TONE[s.tone] : "text-foreground")}>{s.value}</dd>
                   </div>
                 ))}
               </dl>
@@ -208,8 +220,11 @@ export function PhoneRecordList({ items, loading, empty, className, label, compa
                 "phone-record-actions relative z-10 flex min-w-0 flex-wrap items-center justify-end gap-2 border-t border-border/60 [&>*]:max-w-full [&>div]:flex-wrap [&>div]:justify-end [&>span]:flex-wrap [&>span]:justify-end",
                 compact ? "mt-1.5 pt-1.5 [&_button]:!min-h-9 [&_button]:!text-xs [&_a]:!min-h-9" : "mt-2.5 pt-2.5",
               )}>
-                {(item.badges || item.stats?.length === 1) && (
+                {(item.badges || item.stats?.length === 1 || item.footerNote) && (
                   <span data-phone-card-badges="" className="me-auto flex min-w-0 flex-wrap items-center gap-1.5 text-[11px]">
+                    {item.footerNote && (
+                      <span className="flex min-w-0 flex-wrap gap-x-1.5 text-xs leading-4 text-muted-foreground">{item.footerNote}</span>
+                    )}
                     {/* A lone figure rides here too: "Commission 0%" beside the
                         buttons, not a boxed row above them. */}
                     {item.stats?.length === 1 && (
