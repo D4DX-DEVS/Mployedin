@@ -134,6 +134,28 @@ function cvHasSkill(cv: string, token: string): boolean {
   return phrase.length > 2 && cv.includes(` ${phrase} `);
 }
 
+/** Words that dress a skill up without changing it: "Customer Service Excellence", "POS Systems Operation". */
+const SKILL_FILLER = new Set(
+  "excellence excellent basics basic fundamentals operation operations skills skill proficiency proficient advanced expert expertise knowledge strong good of in".split(" "),
+);
+
+/**
+ * A skill's core phrase with the filler words dropped, so "Customer Service
+ * Excellence" credits a seeker who lists "Customer Service". AI-written job
+ * skills are often worded like this, and a new job has no cached vectors yet
+ * to bridge the wording. Only kept when two or more words remain: "Store
+ * Operations" → "store" is too loose to count.
+ */
+function skillCores(tokens: readonly string[]): string[] {
+  const cores = new Set<string>();
+  for (const token of tokens) {
+    const words = token.split(/\s+/).filter(Boolean);
+    const core = words.filter((w) => !SKILL_FILLER.has(w));
+    if (core.length >= 2 && core.length < words.length) cores.add(core.join(" "));
+  }
+  return [...cores];
+}
+
 /**
  * How much credit the seeker earns for one required skill, in [0, 1].
  *
@@ -148,15 +170,19 @@ function creditFor(
   cvHaystack: string,
   vectors: SkillVectorMap,
 ): number {
-  for (const token of tokenizeSkill(jobSkill)) {
+  const tokens = tokenizeSkill(jobSkill);
+  for (const token of tokens) {
     if (seekerTokens.has(token)) return 1;
   }
 
   const sim = bestSimilarity(jobSkill, seekerSkills, vectors);
   if (sim !== null && sim >= SKILL_COSINE_EXACT) return SKILL_CREDIT_EXACT;
 
+  const cores = skillCores(tokens);
+  if (cores.some((core) => seekerTokens.has(core))) return SKILL_CREDIT_EXACT;
+
   if (cvHaystack) {
-    for (const token of tokenizeSkill(jobSkill)) {
+    for (const token of [...tokens, ...cores]) {
       if (cvHasSkill(cvHaystack, token)) return SKILL_CREDIT_CV;
     }
   }

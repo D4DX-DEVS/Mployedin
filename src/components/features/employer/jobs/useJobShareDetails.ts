@@ -8,6 +8,10 @@ import { shareSalaryFigure, type ShareSalary } from "@/lib/jobs/shareMessage";
 interface ShareableJob {
   employerId?: { companyName?: string } | null;
   salary?: ShareSalary;
+  /** false: seekers see "Mployedin", so the shared message must not name the company. */
+  discloseCompany?: boolean;
+  /** false: the job page hides the pay, so the message leaves it out too. */
+  showSalary?: boolean;
   employmentType?: string;
   workMode?: string;
   requirements?: { skills?: string[] };
@@ -38,11 +42,11 @@ export function useJobShareDetails(job: ShareableJob | undefined, location: stri
         default: return undefined;
       }
     })();
-    const figure = shareSalaryFigure(job.salary, locale);
+    const figure = job.showSalary === false ? null : shareSalaryFigure(job.salary, locale);
     return {
-      company: job.employerId?.companyName,
+      company: job.discloseCompany === false ? undefined : job.employerId?.companyName,
       location: location || undefined,
-      salary: !figure
+      salary: job.showSalary === false ? undefined : !figure
         ? job.salary?.isNegotiable ? t("salaryNegotiable") : undefined
         : job.salary?.isNegotiable ? t("salaryFigureNegotiable", { amount: figure }) : t("salaryFigure", { amount: figure }),
       type: [employment, mode].filter(Boolean).join(" · ") || undefined,
