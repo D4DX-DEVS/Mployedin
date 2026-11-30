@@ -286,8 +286,12 @@ export default function AdminJobsPage() {
     if (!ok) return;
     try {
       const res = await fetch(`/api/jobs/${jobId}`, { method: "DELETE" });
-      if (!res.ok) throw new Error(t("jobDeletionFailed"));
-      toast.success(t("jobDeletedSuccess"));
+      // 404 = deleted already (another tab, or a second click): just drop the card.
+      if (!res.ok && res.status !== 404) throw new Error(t("jobDeletionFailed"));
+      // Drop the card now, not after the reload: it stayed clickable for
+      // seconds and a second delete wrote a second audit entry (2026-11-30).
+      setJobs((prev) => prev.filter((j) => j._id !== jobId));
+      if (res.ok) toast.success(t("jobDeletedSuccess"));
       fetchJobs();
     } catch { toast.error(t("jobDeletionFailed")); }
   };

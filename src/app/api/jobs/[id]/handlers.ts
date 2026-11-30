@@ -278,7 +278,9 @@ async function deleteHandler(_req: NextRequest, ctx: AuthCtx, params?: Record<st
   if (!isValidObjectId(params?.id)) return NextResponse.json({ error: "Invalid ID" }, { status: 400 });
   await connectDB();
   const job = await Job.findById(params?.id);
-  if (!job) return NextResponse.json({ error: "Job not found" }, { status: 404 });
+  // Already deleted = gone: a second click on a card still on screen re-ran
+  // the delete and wrote a second "Job · Delete" audit entry (2026-11-30).
+  if (!job || job.deletedAt) return NextResponse.json({ error: "Job not found" }, { status: 404 });
 
   if (ctx.role === "employer") {
     const emp = await Employer.findOne({ userId: ctx.userId }).select("_id").lean();

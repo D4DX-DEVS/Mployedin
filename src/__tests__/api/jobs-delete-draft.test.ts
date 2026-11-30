@@ -38,4 +38,18 @@ describe("DELETE /api/jobs/[id] — soft delete of an incomplete draft", () => {
     expect(job.status).toBe("draft");
     expect(save).toHaveBeenCalledWith({ validateBeforeSave: false });
   });
+
+  it("does not delete or log a job that is already deleted (a second click wrote a second audit entry)", async () => {
+    const { deleteHandler } = await import("@/app/api/jobs/[id]/handlers");
+    const { logActivity } = await import("@/lib/audit/log");
+    job.deletedAt = new Date("2026-11-30T12:59:39Z");
+    save.mockClear();
+    (logActivity as jest.Mock).mockClear();
+    const req = new NextRequest(`http://localhost:3000/api/jobs/${JOB_ID}`, { method: "DELETE" });
+    const res = await deleteHandler(req, { userId: "652000000000000000000009", role: "admin", locale: "en" }, { id: JOB_ID });
+
+    expect(res.status).toBe(404);
+    expect(save).not.toHaveBeenCalled();
+    expect(logActivity).not.toHaveBeenCalled();
+  });
 });
