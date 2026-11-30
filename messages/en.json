@@ -23404,7 +23404,14 @@
       "warnings": "{count, plural, one {# warning} other {# warnings}}",
       "workingOf": "{working} of {total} working",
       "noRecentActivity": "No recent activity",
-      "lastActivity": "Last activity"
+      "lastActivity": "Last activity",
+      "workingLabel": "Working",
+      "warningsLabel": "Warnings",
+      "overrideLabel": "Override",
+      "statusLabel": "Status",
+      "noRegion": "No region set",
+      "joinedOn": "Joined {date}",
+      "activeOn": "Active {date}"
     },
     "export": {
       "titleSa": "Super agent performance report",

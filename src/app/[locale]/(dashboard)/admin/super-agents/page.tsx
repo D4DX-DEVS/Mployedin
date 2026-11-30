@@ -45,7 +45,7 @@ import { formatListDate } from "@/lib/ui/intlFormat";
 import { UserAvatar } from "@/components/shared/UserAvatar";
 import { useInitialLoading } from "@/hooks/useInitialLoading";
 import Link from "next/link";
-import { useStaffSignals, useStaffRowActions, WarningsBadge, WorkingAgentsText } from "../_components/staff-report/listExtras";
+import { PhoneRegionLine, summariseRegions, useStaffPhoneCard, useStaffSignals, useStaffRowActions, WarningsBadge, WorkingAgentsText } from "../_components/staff-report/listExtras";
 
 interface AgentRef {
   _id: string;
@@ -86,6 +86,7 @@ export default function AdminSuperAgentsPage() {
   const t = useTranslations("adminSuperAgents");
   const tf = useTranslations("formErrors");
   const tc = useTranslations("common");
+  const phoneCard = useStaffPhoneCard();
   const locale = useLocale();
   // Field name → on-screen label for "Check these fields: …" copy.
   const superAgentFieldLabels = {
@@ -422,12 +423,7 @@ export default function AdminSuperAgentsPage() {
     const stateCount = profile.assignedStateIds?.length ?? 0;
     const cityCount = profile.assignedCityIds?.length ?? 0;
     if (stateCount === 0 && cityCount === 0) return t("locationSummaryDashCharacter");
-    if (profile.regions && profile.regions.length > 0) {
-      const label = (r: NonNullable<SAProfile["regions"]>[number]) =>
-        r.type === "country" ? r.name : `${r.name}${r.parent ? `, ${r.parent.split(", ")[0]}` : ""}`;
-      const shown = profile.regions.slice(0, 2).map(label).join(" · ");
-      return profile.regions.length > 2 ? `${shown} +${profile.regions.length - 2}` : shown;
-    }
+    if (profile.regions && profile.regions.length > 0) return summariseRegions(profile.regions);
     const parts: string[] = [];
     if (stateCount > 0) {
       const names = profile.assignedStateIds!.slice(0, 2).map((s) => s.name);
@@ -618,29 +614,11 @@ export default function AdminSuperAgentsPage() {
             subtitle: sa.email,
             trailing: <StatusBadge status={sa.isActive !== false ? "active" : "inactive"} />,
             actions: <RowActions name={sa.name} {...rowActionsFor(sa)} />,
-            meta: (
-              <>
-                <p className="flex min-w-0 items-center gap-1">
-                  <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{getLocationSummary(sa.superAgentProfile)}</span>
-                </p>
-                <p>{t("tableHeaderJoined")}: {formatListDate(new Date(sa.createdAt), locale)}</p>
-              </>
-            ),
-            badges: (
-              <>
-                <Badge variant="secondary" className="whitespace-nowrap text-xs">
-                  {t("agentsBadge", { count: sa.superAgentProfile?.agentCount ?? 0 })}
-                </Badge>
-                <WorkingAgentsText signal={signals.get(sa._id)} />
-                <WarningsBadge signal={signals.get(sa._id)} />
-                {sa.superAgentProfile?.overrideCommissionRate != null && (
-                  <Badge variant="outline" className="text-xs">
-                    {t("tableHeaderCommissionOverride")}: {sa.superAgentProfile.overrideCommissionRate}%
-                  </Badge>
-                )}
-              </>
-            ),
+            // Phone card (2026-11-30): figures in one 3-tile strip, joined date
+            // beside the buttons, no empty "📍 —" line.
+            meta: <PhoneRegionLine summary={getLocationSummary(sa.superAgentProfile)} />,
+            stats: phoneCard.superAgentStats(sa.superAgentProfile?.agentCount ?? 0, sa.superAgentProfile?.overrideCommissionRate, signals.get(sa._id), t("tableHeaderAgents")),
+            footerNote: phoneCard.joined(sa.createdAt),
           }))}
         />
       )}

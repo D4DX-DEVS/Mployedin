@@ -3628,7 +3628,8 @@ table.workspace-list-table tbody tr:focus-visible {
     white-space: nowrap;
   }
 
-  .dashboard-shell-admin .dashboard-main [class*="flex-wrap"]:not([data-table-toolbar]) > :is(button, a) > svg {
+  /* Same 44px opt-out as above: a full-size button keeps its full-size icon. */
+  .dashboard-shell-admin .dashboard-main [class*="flex-wrap"]:not([data-table-toolbar]) > :is(button, a):not([class~="h-11"]):not([class*="min-h-11"]) > svg {
     width: 0.75rem;
     height: 0.75rem;
   }
@@ -5135,4 +5136,5 @@ table.workspace-list-table tbody tr:focus-visible {
     scroll-padding-bottom: 0;
   }
 }
+
 

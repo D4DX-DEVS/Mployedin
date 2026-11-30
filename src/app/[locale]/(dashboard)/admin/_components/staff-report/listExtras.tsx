@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { AlertTriangle, ClipboardPlus, FileBarChart, MessageSquare } from "lucide-react";
+import { AlertTriangle, ClipboardPlus, FileBarChart, MapPin, MessageSquare } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { AssignTaskDialog } from "@/components/features/tasks/GiveTaskDialog";
 import type { RowAction } from "@/components/shared/RowActions";
 import type { StaffKind, StaffListSignal } from "@/lib/admin/staffReport/types";
 import { formatListDate } from "@/lib/ui/intlFormat";
+import { cn } from "@/lib/utils";
+import type { PhoneRecordStat } from "@/components/shared/PhoneRecordList";
 import { WorkStateBadge } from "./ReportBlocks";
 
 /**
@@ -39,6 +41,51 @@ export function WarningsBadge({ signal }: { signal?: StaffListSignal }) {
       <AlertTriangle className="size-3" aria-hidden="true" />
       {t("list.warnings", { count: signal.warnings })}
     </Badge>
+  );
+}
+
+export interface StaffRegion {
+  id: string;
+  type: "city" | "state" | "country";
+  name: string;
+  parent: string;
+}
+
+/**
+ * Up to two places, joined with " · ". A state is left out when one of its
+ * cities is listed ("Bengaluru, Karnataka, India", not "Karnataka, India ·
+ * Bengaluru, Karnataka"); that city then carries the state's country.
+ */
+export function summariseRegions(regions: readonly StaffRegion[]): string {
+  const stateOf = (r: StaffRegion) => r.parent.split(", ")[0];
+  const coveredStates = new Set(regions.filter((r) => r.type === "city" && r.parent).map(stateOf));
+  const shownRegions = regions.filter((r) => !(r.type === "state" && coveredStates.has(r.name)));
+  const droppedStates = new Set(regions.filter((r) => r.type === "state" && coveredStates.has(r.name)).map((r) => r.name));
+  const label = (r: StaffRegion) => {
+    if (r.type === "country" || !r.parent) return r.name;
+    const parts = r.type === "city" && droppedStates.has(stateOf(r)) ? [r.name, ...r.parent.split(", ")] : [r.name, stateOf(r)];
+    // A city-state names itself twice ("Delhi, Delhi, India").
+    return parts.filter((part, i) => part !== parts[i - 1]).join(", ");
+  };
+  const shown = shownRegions.slice(0, 2).map(label).join(" · ");
+  return shownRegions.length > 2 ? `${shown} +${shownRegions.length - 2}` : shown;
+}
+
+/**
+ * Phone card place line: the region summary, or an amber "No region set" when
+ * there is none, so the card never shows a pin beside a bare dash.
+ */
+export function PhoneRegionLine({ summary, children }: { summary: string; children?: ReactNode }) {
+  const t = useTranslations("adminStaffReport.list");
+  const empty = !summary || summary === "—";
+  return (
+    <>
+      <p className={cn("flex min-w-0 items-center gap-1", empty && "text-amber-700")}>
+        <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
+        <span className="truncate">{empty ? t("noRegion") : summary}</span>
+      </p>
+      {children}
+    </>
   );
 }
 
@@ -93,4 +140,53 @@ export function useStaffRowActions(kind: StaffKind) {
     />
   );
   return { actionsFor, node, reportHref: (id: string) => `/${locale}/admin/${base}/${id}` };
+}
+
+const STATE_TONE: Record<StaffListSignal["state"], PhoneRecordStat["tone"]> = {
+  working: "success",
+  idle: "warning",
+  inactive: undefined,
+};
+
+/**
+ * The phone card's three figures for Admin → Super Agents / Agents
+ * (2026-11-30), plus the footer note beside the row buttons.
+ */
+export function useStaffPhoneCard() {
+  const t = useTranslations("adminStaffReport");
+  const locale = useLocale();
+  const warnings = (signal?: StaffListSignal): PhoneRecordStat => ({
+    label: t("list.warningsLabel"),
+    value: signal ? String(signal.warnings) : "—",
+    tone: signal && signal.warnings > 0 ? "warning" : undefined,
+  });
+  const rate = (value?: number | null) => (value != null ? `${value}%` : "—");
+  const joined = (createdAt: string) => t("list.joinedOn", { date: formatListDate(new Date(createdAt), locale) });
+
+  return {
+    superAgentStats: (agentCount: number, override: number | null | undefined, signal: StaffListSignal | undefined, agentsLabel: string): PhoneRecordStat[] => [
+      signal?.workingAgents
+        ? { label: t("list.workingLabel"), value: `${signal.workingAgents.working} / ${signal.workingAgents.total}` }
+        : { label: agentsLabel, value: String(agentCount) },
+      warnings(signal),
+      { label: t("list.overrideLabel"), value: rate(override) },
+    ],
+    agentStats: (commission: number | null | undefined, signal: StaffListSignal | undefined, commissionLabel: string): PhoneRecordStat[] => [
+      { label: commissionLabel, value: rate(commission) },
+      { label: t("list.statusLabel"), value: signal ? t(`state.${signal.state}`) : "—", tone: signal ? STATE_TONE[signal.state] : undefined },
+      warnings(signal),
+    ],
+    joined,
+    agentFooter: (createdAt: string, signal?: StaffListSignal): ReactNode => (
+      <>
+        <span>
+          {signal?.lastActivity
+            ? t("list.activeOn", { date: formatListDate(new Date(signal.lastActivity), locale) })
+            : t("list.noRecentActivity")}
+        </span>
+        <span aria-hidden="true">·</span>
+        <span>{joined(createdAt)}</span>
+      </>
+    ),
+  };
 }

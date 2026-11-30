@@ -23404,7 +23404,14 @@
       "warnings": "{count, plural, one {تحذير واحد} two {تحذيران} other {# تحذيرات}}",
       "workingOf": "{working} من {total} يعملون",
       "noRecentActivity": "لا نشاط حديث",
-      "lastActivity": "آخر نشاط"
+      "lastActivity": "آخر نشاط",
+      "workingLabel": "يعملون",
+      "warningsLabel": "التحذيرات",
+      "overrideLabel": "عمولة خاصة",
+      "statusLabel": "الحالة",
+      "noRegion": "لا توجد منطقة محددة",
+      "joinedOn": "انضم في {date}",
+      "activeOn": "نشط في {date}"
     },
     "export": {
       "titleSa": "تقرير أداء الوكيل الرئيسي",
