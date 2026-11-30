@@ -47,10 +47,10 @@ interface JobSeekerMobileListProps<T extends MobileSeeker> {
   };
 }
 
-const AVAILABILITY_TONE: Record<string, string> = {
-  immediately: "bg-emerald-100 text-emerald-700",
-  within_month: "bg-amber-100 text-amber-700",
-  not_available: "bg-rose-100 text-rose-700",
+const AVAILABILITY_TEXT: Record<string, string> = {
+  immediately: "text-emerald-700",
+  within_month: "text-amber-700",
+  not_available: "text-rose-700",
 };
 
 /** Indent that lines detail rows up under the name, past the 40px avatar. */
@@ -145,21 +145,23 @@ export function JobSeekerMobileList<T extends MobileSeeker>({
                   {tr("premiumChip")}
                 </span>
               )}
-              {js.industry && (
-                <span className="rounded-full bg-muted px-2 py-0.5 font-medium text-muted-foreground">
-                  {js.industry}
-                </span>
-              )}
-              {js.availabilityStatus && (
-                <span className={`rounded-full px-2 py-0.5 font-medium ${AVAILABILITY_TONE[js.availabilityStatus] ?? "bg-blue-100 text-blue-700"}`}>
-                  {availabilityLabels[js.availabilityStatus] ?? js.availabilityStatus.replace(/_/g, " ")}
-                </span>
-              )}
-              {js.profileCompleteness != null && (
-                <span className="rounded-full bg-muted px-2 py-0.5 font-semibold tabular-nums text-muted-foreground">
-                  {tr("tableHeaderProfilePercent")} {js.profileCompleteness}%
-                </span>
-              )}
+              {/* Availability, industry and profile % as plain text beside the
+                  status chip (2026-11-30): four chips wrapped to two rows. */}
+              {[
+                js.availabilityStatus && (
+                  <span key="availability" className={`font-medium ${AVAILABILITY_TEXT[js.availabilityStatus] ?? "text-blue-700"}`}>
+                    {availabilityLabels[js.availabilityStatus] ?? js.availabilityStatus.replace(/_/g, " ")}
+                  </span>
+                ),
+                js.industry && <span key="industry">{js.industry}</span>,
+                js.profileCompleteness != null && (
+                  <span key="profile" className="tabular-nums">{tr("tableHeaderProfilePercent")} {js.profileCompleteness}%</span>
+                ),
+              ]
+                .filter(Boolean)
+                .map((part, i) => (
+                  <span key={i} className="whitespace-nowrap px-0.5 text-xs text-muted-foreground">{part}</span>
+                ))}
               {js.referralSummary && <ReferralSourceChip namespace="adminJobSeekers" summary={js.referralSummary} />}
             </div>
 

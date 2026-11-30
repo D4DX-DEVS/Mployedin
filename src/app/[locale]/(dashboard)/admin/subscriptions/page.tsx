@@ -644,11 +644,14 @@ function SubscribersTable({ viewTabs }: { viewTabs: React.ReactNode }) {
                   {sub.status}
                 </Badge>
               ),
+              // Phone card (2026-11-30): role + plan on one line, Days left and
+              // Auto-renew labelled on the next (a bare "Yes" chip said
+              // nothing), dates beside a normal-width Details button.
               actions: (
                 <Button
                   type="button"
                   variant="outline"
-                  className="min-h-11 w-full gap-2"
+                  className="min-h-11 gap-2"
                   onClick={() => setPhoneDetail(sub)}
                 >
                   <Eye className="h-4 w-4" aria-hidden="true" />
@@ -660,29 +663,29 @@ function SubscribersTable({ viewTabs }: { viewTabs: React.ReactNode }) {
                   <p className="flex min-w-0 items-center gap-1">
                     <Crown className="h-3 w-3 shrink-0" aria-hidden="true" />
                     <span className="truncate">
-                      {snap?.name ?? "—"} · {snap?.price > 0 ? `${snap.price} ${snap.currency}${t("pricePerLabel")}${snap.billingCycle}` : t("priceFreeLabel")}
+                      {[
+                        sub.targetRole === "employer" ? t("employerBadge") : t("jobSeekerBadge"),
+                        snap?.name ?? "—",
+                        snap?.price > 0 ? `${snap.price} ${snap.currency}${t("pricePerLabel")}${snap.billingCycle}` : t("priceFreeLabel"),
+                      ].filter((part, i, parts) => part !== parts[i - 1]).join(" · ")}
                     </span>
                   </p>
-                  <p className="flex min-w-0 items-center gap-1">
-                    <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
-                    <span className="truncate">{formatListDate(sub.startDate, locale)} – {formatListDate(sub.endDate, locale)}</span>
+                  <p className="flex min-w-0 flex-wrap items-center gap-x-1.5">
+                    {sub.status === "active" && (
+                      <span className={days <= 7 ? "font-medium text-red-600" : days <= 30 ? "font-medium text-amber-700" : undefined}>
+                        {t("tableHeaderDaysLeft")}: {days > 0 ? `${days}${t("daysLabelShort")}` : t("todayLabel")}
+                      </span>
+                    )}
+                    {sub.status === "active" && <span aria-hidden="true">·</span>}
+                    <span>{t("tableHeaderAutoRenew")}: {sub.autoRenew ? t("autoRenewYes") : t("autoRenewNo")}</span>
                   </p>
                 </>
               ),
-              badges: (
-                <>
-                  <Badge variant="outline" className="whitespace-nowrap text-xs">
-                    {sub.targetRole === "employer" ? t("employerBadge") : t("jobSeekerBadge")}
-                  </Badge>
-                  <Badge variant="outline" className={`text-xs ${sub.autoRenew ? "text-emerald-500 border-emerald-500/30" : "text-muted-foreground"}`}>
-                    {sub.autoRenew ? t("autoRenewYes") : t("autoRenewNo")}
-                  </Badge>
-                  {sub.status === "active" && (
-                    <span className={`text-xs font-medium ${days <= 7 ? "text-red-400" : days <= 30 ? "text-amber-400" : "text-foreground"}`}>
-                      {t("tableHeaderDaysLeft")}: {days > 0 ? `${days}${t("daysLabelShort")}` : t("todayLabel")}
-                    </span>
-                  )}
-                </>
+              footerNote: (
+                <span className="flex items-center gap-1">
+                  <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  {formatListDate(sub.startDate, locale)} – {formatListDate(sub.endDate, locale)}
+                </span>
               ),
             };
           })}

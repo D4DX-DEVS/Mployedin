@@ -84,7 +84,7 @@ export function TemplateCard({ template, pendingAction, onEdit, onAction, onDele
           </div>
           {template.description && <p className="text-xs text-muted-foreground">{template.description}</p>}
         </div>
-        <div className="flex shrink-0 items-center gap-1 self-end max-sm:order-last max-sm:mt-2 sm:self-start">
+        <div className="flex shrink-0 items-center gap-1 self-start max-sm:hidden">
           <RowActions
             name={template.name}
             quick={[{ key: "edit", label: t("actionEdit"), icon: Edit2, onSelect: onEdit, iconOnly: true }]}
@@ -101,9 +101,20 @@ export function TemplateCard({ template, pendingAction, onEdit, onAction, onDele
           {hasMatchRules(m) ? rules.join(" · ") : template.isDefault ? t("pickedForDefault") : t("pickedForManual")}
           {hasMatchRules(m) && template.priority > 0 && <> · {t("priorityValue", { priority: template.priority })}</>}
         </p>
-        <Button type="button" variant="ghost" size="sm" className="h-9 shrink-0 self-start px-2 text-xs sm:self-auto" onClick={onShowJobs} disabled={used === 0}>
-          {t("usedByJobs", { count: used })}
-        </Button>
+        {/* Phones (2026-11-30): "Used by" and the row actions share the last
+            row; the actions had a row of their own with nothing beside them. */}
+        <div className="flex items-center gap-1">
+          <Button type="button" variant="ghost" size="sm" className="h-9 shrink-0 px-2 text-xs max-sm:me-auto" onClick={onShowJobs} disabled={used === 0}>
+            {t("usedByJobs", { count: used })}
+          </Button>
+          <div className="flex shrink-0 items-center gap-1 sm:hidden">
+            <RowActions
+              name={template.name}
+              quick={[{ key: "edit", label: t("actionEdit"), icon: Edit2, onSelect: onEdit, iconOnly: true }]}
+              menu={menu}
+            />
+          </div>
+        </div>
       </div>
     </article>
   );

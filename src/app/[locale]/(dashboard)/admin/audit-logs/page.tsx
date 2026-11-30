@@ -483,7 +483,8 @@ export default function AuditLogsPage() {
                       <span className="truncate">{target}</span>
                     </p>
                   )}
-                  <div className="text-foreground">{change ?? <span className="text-muted-foreground">{t("noChangeRecorded")}</span>}</div>
+                  {/* Phone: no change, no line — a bare "—" opened the date row (2026-11-30). */}
+                  {change && <div className="text-foreground">{change}</div>}
                   <p className="flex min-w-0 items-center gap-1">
                     <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
                     <span className="truncate">{formatListDate(log.createdAt, locale)} {formatTime(log.createdAt, { hour: "2-digit", minute: "2-digit", second: "2-digit" }, locale)}</span>

@@ -345,11 +345,15 @@ export default function AdminMatchingWeightTemplatesPage() {
                         ))}
                       </div>
                     )}
-                    <div className="mt-2 text-xs text-muted-foreground">
+                    <div className="mt-2 text-xs text-muted-foreground max-sm:hidden">
                       {tr("topPriorityLabel", { weightLabel: weightLabels[topWeight], percentage: t.weights[topWeight] })}
                     </div>
                   </div>
                   <div className="flex items-center gap-2 max-sm:mt-3 max-sm:justify-end max-sm:border-t max-sm:border-border/60 max-sm:pt-2">
+                    {/* Phones (2026-11-30): top priority beside the icons, not a footer of icons alone. */}
+                    <span className="me-auto min-w-0 truncate text-xs text-muted-foreground sm:hidden">
+                      {tr("topPriorityLabel", { weightLabel: weightLabels[topWeight], percentage: t.weights[topWeight] })}
+                    </span>
                     <Button aria-label={isExpanded ? ta("collapse") : ta("expand")}
                       variant="ghost"
                       size="sm"

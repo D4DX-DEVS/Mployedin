@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { useUrlFilter } from "@/hooks/useUrlFilter";
 import { Inbox, Pencil, Trash2, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { RowActions } from "@/components/shared/RowActions";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SearchableSelect } from "@/components/ui/searchable-select";
@@ -213,6 +214,16 @@ export function ResourceLibrary({ manage, reloadKey = 0, onSummary }: ResourceLi
                       <Trash2 className="size-4" aria-hidden="true" />
                     </Button>
                   </>
+                ) : undefined}
+                manageMenu={manage ? (
+                  <RowActions
+                    name={item.title}
+                    menu={[
+                      { key: "edit", label: t("editResource"), icon: Pencil, onSelect: () => manage.onEdit(item) },
+                      { key: "history", label: t("a11yDownloadHistory"), icon: Users, onSelect: () => manage.onHistory(item) },
+                      { key: "delete", label: t("a11yDelete"), icon: Trash2, onSelect: () => manage.onDelete(item), destructive: true },
+                    ]}
+                  />
                 ) : undefined}
               />
             ))}

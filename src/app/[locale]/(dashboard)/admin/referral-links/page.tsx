@@ -283,28 +283,28 @@ export default function AdminReferralLinksPage() {
           subtitle: [creatorName(link), creatorEmail(link)].filter(Boolean).join(" · "),
           trailing: <StatusBadge status={linkStatus(link) === "active" ? "active" : "inactive"} />,
           actions: linkActions(link),
+          // Phone card (2026-11-30): role, audience and created date on one
+          // line, Expires as a figure, so the chips no longer take a row of
+          // their own above Copy / Disable (card was 242px).
           meta: (
             <>
               {link.label && <p className="truncate text-foreground">{link.label}</p>}
               <p className="flex min-w-0 items-center gap-1">
                 <CalendarDays className="h-3 w-3 shrink-0" aria-hidden="true" />
                 <span className="truncate">
-                  {t("tableHeaderCreated")}: {formatDate(link.createdAt)} · {t("tableHeaderExpires")}: {formatDate(link.expiresAt)}
+                  {link.creatorRole === "super_agent" ? t("roleSuperAgent") : t("roleAgent")}
+                  {" · "}
+                  {link.audience === "job_seeker" ? t("audienceChipJobSeeker") : t("audienceChipEmployer")}
+                  {" · "}
+                  {t("tableHeaderCreated")} {formatDate(link.createdAt)}
                 </span>
               </p>
-            </>
-          ),
-          badges: (
-            <>
-              <span className={`rounded-full px-2 py-0.5 font-medium ${link.creatorRole === "super_agent" ? "bg-purple-100 text-purple-700" : "bg-blue-100 text-blue-700"}`}>
-                {link.creatorRole === "super_agent" ? t("roleSuperAgent") : t("roleAgent")}
-              </span>
-              <ReferralAudienceChip audience={link.audience} namespace="adminReferralLinks" />
             </>
           ),
           stats: [
             { label: t("tableHeaderUsed"), value: `${link.usedCount}${link.maxUses > 0 ? ` / ${link.maxUses}` : ""}` },
             { label: t("registrationsLabel"), value: link.registrations.length },
+            { label: t("tableHeaderExpires"), value: formatDate(link.expiresAt) },
           ],
         }))}
       />

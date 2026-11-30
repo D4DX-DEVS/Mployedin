@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatListDate } from "@/lib/ui/intlFormat";
+import { cn } from "@/lib/utils";
 import { formatFileSize } from "@/lib/ui/fileSize";
 import { fileExtensionLabel, isPreviewable } from "@/lib/resources/fileTypes";
 import { FileTypeIcon, ResourceThumbnail } from "./ResourceFileVisual";
@@ -21,6 +22,11 @@ interface ResourceCardProps {
   accessLabel?: string;
   /** Admin: edit / download history / delete, under the shared actions. */
   manageActions?: ReactNode;
+  /**
+   * Admin, phones (2026-11-30): the same actions as one "…" menu beside
+   * Download, replacing the third row of buttons (cards were ~340px tall).
+   */
+  manageMenu?: ReactNode;
 }
 
 /**
@@ -28,7 +34,7 @@ interface ResourceCardProps {
  * description, primary file, metadata, then Preview/Details + Download at the
  * bottom so actions line up across a row of cards.
  */
-export function ResourceCard({ item, categoryLabel, pendingKey, onOpen, onDownload, accessLabel, manageActions }: ResourceCardProps) {
+export function ResourceCard({ item, categoryLabel, pendingKey, onOpen, onDownload, accessLabel, manageActions, manageMenu }: ResourceCardProps) {
   const t = useTranslations("resources");
   const primary = item.files?.[0];
   const extraFiles = Math.max(0, (item.files?.length ?? 0) - 1);
@@ -114,8 +120,11 @@ export function ResourceCard({ item, categoryLabel, pendingKey, onOpen, onDownlo
           {downloading ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Download className="size-4" aria-hidden="true" />}
           {t("download")}
         </Button>
+        {manageMenu && <div className="shrink-0 sm:hidden">{manageMenu}</div>}
       </div>
-      {manageActions && <div className="mt-3 flex items-center gap-1 border-t border-border/40 pt-3">{manageActions}</div>}
+      {manageActions && (
+        <div className={cn("mt-3 flex items-center gap-1 border-t border-border/40 pt-3", manageMenu && "max-sm:hidden")}>{manageActions}</div>
+      )}
     </article>
   );
 }
