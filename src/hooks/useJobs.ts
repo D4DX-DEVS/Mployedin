@@ -37,6 +37,8 @@ export interface Job {
   vacancies?: number;
   maxApplicants?: number;
   showSalary?: boolean;
+  /** false = the company name is hidden from seekers ("Mployedin" shows instead). */
+  discloseCompany?: boolean;
   views?: number;
   tags?: string[];
   description?: string;

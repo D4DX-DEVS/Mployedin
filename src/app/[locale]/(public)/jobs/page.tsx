@@ -78,13 +78,16 @@ function salaryLabel(
   t: Translator
 ) {
   if (!salary) return null;
-  if (salary.isNegotiable) return t("negotiable");
   const numberLocale = getNumberLocale(locale);
   const currency = salary.currency ?? "AED";
-  if (salary.min && salary.max)
-    return `${currency} ${salary.min.toLocaleString(numberLocale)} – ${salary.max.toLocaleString(numberLocale)}`;
-  if (salary.min) return t("fromSalary", { amount: `${currency} ${salary.min.toLocaleString(numberLocale)}` });
-  return null;
+  const figure = salary.min && salary.max
+    ? `${currency} ${salary.min.toLocaleString(numberLocale)} – ${salary.max.toLocaleString(numberLocale)}`
+    : salary.min ? t("fromSalary", { amount: `${currency} ${salary.min.toLocaleString(numberLocale)}` })
+    : null;
+  // A figure marked negotiable keeps the figure, as the job page and the
+  // seeker's cards do — hiding it made the list disagree with the job page.
+  if (salary.isNegotiable) return figure ? `${figure} · ${t("negotiable")}` : t("negotiable");
+  return figure;
 }
 
 

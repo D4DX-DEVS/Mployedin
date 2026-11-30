@@ -275,6 +275,20 @@ describe("relevance — skills", () => {
     expect(result.matchedSkills).toEqual(["React", "Node.js"]);
   });
 
+  it("credits a dressed-up skill name by its core phrase", () => {
+    // AI-written jobs list "Customer Service Excellence"; seekers list
+    // "Customer Service". A new job has no cached vectors to bridge that,
+    // and the exact test alone scored relevant retail candidates 0%.
+    const job1 = job({ skills: ["Customer Service Excellence", "Visual Merchandising Basics"] });
+    const listed = calculateRelevance(seeker({ skills: ["Customer Service"] }), job1);
+    expect(listed.skills).toBeGreaterThan(0);
+    const inCv = calculateRelevance(seeker({ skills: [], cvText: "Handled visual merchandising for 3 stores" }), job1);
+    expect(inCv.skills).toBeGreaterThan(0);
+    // A single leftover word is too loose: "Store Operations" must not match any "store".
+    const loose = calculateRelevance(seeker({ skills: ["Store"] }), job({ skills: ["Store Operations"] }));
+    expect(loose.skills).toBe(0);
+  });
+
   it("caps the denominator so a padded wish-list stays matchable", () => {
     // A 12-skill posting where the candidate has the first six. Scoring
     // against all twelve read as 50%; only the first six are the real ask.

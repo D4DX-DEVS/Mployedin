@@ -29,6 +29,7 @@ import { addMinutes } from "date-fns";
 import { escapeRegex } from "@/lib/security/sanitize";
 import type { UserRole } from "@/models/User";
 import logger from "@/lib/logger";
+import { isCompanyHidden, HIDDEN_COMPANY_NAME } from "@/lib/jobs/companyDisclosure";
 import { listApplicationRows, type RowCounts } from "@/lib/interviews/applicationRows";
 
 interface AuthCtx { userId: string; role: UserRole; locale: string; member?: AuthContext["member"] }
@@ -253,7 +254,7 @@ async function handler(_req: NextRequest, ctx: AuthCtx) {
       rows.ids.length === 0
         ? Promise.resolve([])
         : Interview.find({ _id: { $in: rows.ids } })
-            .populate("jobId", "title requirements")
+            .populate("jobId", "title requirements discloseCompany")
             .populate("employerId", "companyName")
             .populate({
               path: "jobSeekerId",
@@ -276,7 +277,7 @@ async function handler(_req: NextRequest, ctx: AuthCtx) {
         .sort(sortObj)
         .skip(skip)
         .limit(limit)
-        .populate("jobId", "title requirements")
+        .populate("jobId", "title requirements discloseCompany")
         .populate("employerId", "companyName")
         .populate({
           path: "jobSeekerId",
@@ -314,8 +315,14 @@ async function handler(_req: NextRequest, ctx: AuthCtx) {
       _id?: unknown;
       title?: string;
       requirements?: { skills?: string[]; experienceMin?: number };
+      discloseCompany?: boolean;
     } | null;
-    const employer = iv.employerId as unknown as { _id?: unknown; companyName?: string } | null;
+    const populatedEmployer = iv.employerId as unknown as { _id?: unknown; companyName?: string } | null;
+    // A seeker must not learn a company the job hides: the same "Mployedin"
+    // stub, with no id, that their Applications list shows.
+    const employer = ctx.role === "job_seeker" && isCompanyHidden(job)
+      ? { _id: undefined, companyName: HIDDEN_COMPANY_NAME }
+      : populatedEmployer;
     const seeker = iv.jobSeekerId as unknown as {
       _id?: unknown;
       skills?: string[];
