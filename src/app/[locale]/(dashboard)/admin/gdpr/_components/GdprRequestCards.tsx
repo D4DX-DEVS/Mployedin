@@ -47,8 +47,8 @@ export function GdprRequestCardsSkeleton({ count = 4 }: { count?: number }) {
  * row, which squeezed "Erasure" to a letter per line beside two buttons.
  *
  *   1. who      avatar, name, e-mail
- *   2. what     type (never shrinks or breaks), status, dates (wrap below it)
- *   3. actions  View and the open status moves; wrap, each at least 44px tall
+ *   2. what     type (never shrinks or breaks), status
+ *   3. footer   dates, then View and the open status moves; each at least 44px tall
  */
 export function GdprRequestCards({ requests, onView, actionsFor }: GdprRequestCardsProps) {
   const t = useTranslations("adminGdpr");
@@ -72,23 +72,25 @@ export function GdprRequestCards({ requests, onView, actionsFor }: GdprRequestCa
             <RequestTypeLabel type={r.requestType} />
             <RequestStatusBadge status={r.status} />
           </div>
-          <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
-            <span>{t("cardSubmittedOn", { date: date(r.createdAt) })}</span>
-            {/* completedAt is the decision date of a refusal too (GdprRequest.completedAt). */}
-            {r.completedAt && (
-              <span>{t(r.status === "rejected" ? "cardRefusedOn" : "cardCompletedOn", { date: date(r.completedAt) })}</span>
-            )}
-          </p>
-
-          <RowActions
-            name={r.userName}
-            labelsFrom="always"
-            // "flex-flow", not "flex-wrap": the phone filter-chip rule shrinks any button inside a flex-wrap row to 30px.
-            // Footer row under a divider; the buttons share it evenly.
-            className="mt-2.5 justify-start gap-2 border-t border-border/60 pt-2.5 [flex-flow:row_wrap] [&_button]:min-h-11 [&_button]:min-w-11 [&_button:not([aria-haspopup])]:flex-1"
-            quick={[{ key: "view", label: t("viewButton"), icon: Eye, onSelect: () => onView(r) }]}
-            menu={actionsFor(r)}
-          />
+          {/* Footer (2026-11-30): dates beside the buttons, not a View button
+              stretched across a row of its own. */}
+          <div className="mt-2.5 flex min-w-0 items-center gap-2 border-t border-border/60 pt-2.5 [flex-flow:row_wrap]">
+            <p className="me-auto flex min-w-0 flex-col text-xs leading-4 text-muted-foreground">
+              <span>{t("cardSubmittedOn", { date: date(r.createdAt) })}</span>
+              {/* completedAt is the decision date of a refusal too (GdprRequest.completedAt). */}
+              {r.completedAt && (
+                <span>{t(r.status === "rejected" ? "cardRefusedOn" : "cardCompletedOn", { date: date(r.completedAt) })}</span>
+              )}
+            </p>
+            <RowActions
+              name={r.userName}
+              labelsFrom="always"
+              // "flex-flow", not "flex-wrap": the phone filter-chip rule shrinks any button inside a flex-wrap row to 30px.
+              className="justify-end gap-2 [flex-flow:row_wrap] [&_button]:min-h-11 [&_button]:min-w-11"
+              quick={[{ key: "view", label: t("viewButton"), icon: Eye, onSelect: () => onView(r) }]}
+              menu={actionsFor(r)}
+            />
+          </div>
         </li>
       ))}
     </ul>

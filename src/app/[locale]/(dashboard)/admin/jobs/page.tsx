@@ -705,7 +705,20 @@ export default function AdminJobsPage() {
                     </div>
                     {/* Two columns on phones too: one column stacked eight
                         label/value rows and made each card a full screen tall. */}
-                    <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-y border-border/60 py-2.5 lg:grid-cols-4">
+                    {/* Phones (2026-11-30): the facts as two plain lines, not a labelled
+                        2x2 grid; with the capacity box and button row the card
+                        was ~300px tall. */}
+                    <div className="mt-1.5 space-y-0.5 text-xs text-muted-foreground sm:hidden">
+                      <p className="flex min-w-0 !flex-nowrap items-center gap-1">
+                        <Building2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        <span className="truncate">{[job.employerId?.companyName ?? getSourceLabel(job, t), formatLocation(job.location)].filter((part) => part && part !== "—").join(" · ")}</span>
+                      </p>
+                      <p className="flex min-w-0 !flex-nowrap items-center gap-1">
+                        <Briefcase className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        <span className="truncate">{[job.category?.trim(), salaryLabel ?? t("negotiable")].filter(Boolean).join(" · ")}</span>
+                      </p>
+                    </div>
+                    <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-y border-border/60 py-2.5 max-sm:hidden lg:grid-cols-4">
                       <JobMeta label={t("employerLabel")} value={job.employerId?.companyName ?? getSourceLabel(job, t)} icon={Building2} />
                       <JobMeta label={t("location")} value={formatLocation(job.location)} icon={MapPin} />
                       {/* Stored as "" on many jobs, which `??` let through as a
@@ -714,6 +727,11 @@ export default function AdminJobsPage() {
                       <JobMeta label={t("salary")} value={salaryLabel ?? t("negotiable")} icon={DollarSign} />
                     </dl>
                     <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                      {/* Phones: capacity / applicants rides in this line, not a box of its own. */}
+                      <span className="font-semibold tabular-nums text-foreground sm:hidden">
+                        {hasCapacity ? `${formatCount(job.vacancies!)} / ${applicantsLabel}` : applicantsLabel}
+                        <span className="ms-1 font-normal text-muted-foreground">{hasCapacity ? t("capacityApplicants") : t("applicantsCountLabel")}</span>
+                      </span>
                       <span>{t("posted", { date: posted })}</span>
                       {job.employmentType && <span>{optionLabel(employmentTypeOptionsList, job.employmentType)}</span>}
                       {job.workMode && <span>{optionLabel(workModeOptionsList, job.workMode)}</span>}
@@ -731,7 +749,7 @@ export default function AdminJobsPage() {
                       <p className={`mt-3 line-clamp-2 max-w-4xl text-sm leading-5 text-muted-foreground ${isExpanded ? "" : "max-sm:hidden"}`}>{jobSummary}</p>
                     )}
 
-                    <div className="mt-3 flex flex-wrap items-center gap-2" aria-label={t("jobStatsLabel", { title: job.title })}>
+                    <div className="mt-3 flex flex-wrap items-center gap-2 max-sm:hidden" aria-label={t("jobStatsLabel", { title: job.title })}>
                       <span className="inline-flex items-baseline gap-1.5 rounded-lg bg-secondary/70 px-2.5 py-1.5 text-xs text-muted-foreground ring-1 ring-inset ring-border/60">
                         <span className="text-base font-semibold tabular-nums text-foreground">
                           {hasCapacity ? `${formatCount(job.vacancies!)} / ${applicantsLabel}` : applicantsLabel}

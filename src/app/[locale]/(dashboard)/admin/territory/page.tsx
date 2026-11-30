@@ -28,6 +28,8 @@ import { useInitialLoading } from "@/hooks/useInitialLoading";
 
 const HEAD = "px-4 py-3 text-xs font-semibold uppercase tracking-[0.12em]";
 const VISIBLE_REGIONS = 3;
+/** Phone cards: one place + "+N more" fits beside the edit button on one row (2026-11-30). */
+const PHONE_VISIBLE_REGIONS = 1;
 
 interface SaveResponse {
   error?: string;
@@ -262,8 +264,8 @@ export default function AdminTerritoryPage() {
             loading={initialLoading}
             empty={emptyState}
             items={rows.map((row) => {
-              const shown = row.regions.slice(0, VISIBLE_REGIONS);
-              const hidden = row.regions.slice(VISIBLE_REGIONS);
+              const shown = row.regions.slice(0, PHONE_VISIBLE_REGIONS);
+              const hidden = row.regions.slice(PHONE_VISIBLE_REGIONS);
               return {
                 key: row.key,
                 leading: row.superAgent ? (
